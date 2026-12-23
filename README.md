@@ -12,33 +12,15 @@
 - SQL Server
 - Maven
 
-## Cấu trúc thư mục
-
-```text
-.
-├── database/
-│   ├── 01_db_final_tao_database.sql
-│   └── 02_db_final_views_sp_triggers.sql
-├── src/main/java/
-├── src/main/resources/
-│   ├── application.yml
-│   ├── static/
-│   └── templates/
-├── pom.xml
-└── README.md
-```
-
 ## Chức năng chính
 
-- Đăng nhập theo vai trò.
-- Quản lý môn học, lớp, sinh viên và giảng viên.
-- Quản lý ngân hàng câu hỏi trắc nghiệm.
-- Đăng ký lịch thi theo lớp, môn học và lần thi.
-- Sinh viên làm bài thi trực tuyến.
-- Lưu câu trả lời trong quá trình làm bài.
-- Nộp bài và chấm điểm tự động.
-- Xem kết quả thi và bảng điểm.
-- Xử lý nghiệp vụ database bằng view, function, stored procedure và trigger.
+| Vai trò | Làm được gì |
+| --- | --- |
+| Phòng giáo vụ (PGV) | Quản lý môn học, lớp, sinh viên, giảng viên, tài khoản; sao lưu và phục hồi database |
+| Giảng viên | Quản lý câu hỏi của mình, đăng ký lịch thi, thi thử, xem và xuất bảng điểm Excel |
+| Sinh viên | Làm bài có đếm giờ, tự lưu từng câu, tự nộp khi hết giờ, xem lại kết quả |
+
+Chấm điểm, chọn câu hỏi, ràng buộc và ghi vết nằm trong stored procedure, function, view và trigger của SQL Server.
 
 ## Database
 
@@ -83,27 +65,27 @@ $env:DB_PASSWORD="<sql_password>"
 
 ## Chạy ứng dụng
 
-Cài dependencies và chạy ứng dụng:
+Cần JDK 21. Không cần cài Maven vì repo có sẵn Maven Wrapper.
 
 ```powershell
-mvn spring-boot:run
+.\mvnw.cmd spring-boot:run
 ```
 
-Sau khi chạy thành công, mở:
+Mở `http://localhost:8080` và đăng nhập bằng dữ liệu mẫu trong file 01 (bảng `TaiKhoan` và `SinhVien`).
 
-```text
-http://localhost:8080
-```
-
-Kiểm tra build:
+## Kiểm tra
 
 ```powershell
-mvn test
+.\mvnw.cmd test
 ```
 
-## Ghi chú bảo mật
+Test dùng kết nối giả nên không cần SQL Server. Phần stored procedure và trigger phải thử trên SQL Server thật.
 
-- Không đưa mật khẩu SQL Server, chuỗi kết nối thật hoặc file backup database lên GitHub.
-- Không dùng tài khoản quản trị SQL Server cho môi trường triển khai thật.
-- Nên cấu hình tài khoản database riêng cho ứng dụng và cấp quyền theo nhu cầu sử dụng.
+## Giới hạn
 
+Đây là đồ án học tập về cơ sở dữ liệu, chưa sẵn sàng dùng cho kỳ thi thật:
+
+- Mật khẩu giảng viên lưu dạng rõ và sinh viên dùng chung một mật khẩu mặc định, theo thiết kế database của đồ án. Cần băm mật khẩu và cấp mật khẩu riêng trước khi triển khai.
+- Chưa có token chống CSRF cho các biểu mẫu.
+- File 02 tạo thủ tục trong `master` và có thể tạo SQL login. Chỉ chạy trên SQL Server dùng để thử nghiệm.
+- Không dùng tài khoản quản trị SQL Server cho ứng dụng và không đưa mật khẩu hay file backup lên GitHub.

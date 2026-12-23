@@ -3,6 +3,8 @@ package com.example.thitracnghiem.controller.auth;
 import com.example.thitracnghiem.support.ControllerSupport;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
@@ -17,6 +19,7 @@ import java.util.Map;
 @Controller
 public class AuthController {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
     private static final String VIEW_LOGIN = "auth/login";
 
     private final JdbcTemplate jdbcTemplate;
@@ -68,12 +71,9 @@ public class AuthController {
         try {
             rows = loginWithStoredProcedure(role, account, password);
         } catch (DataAccessException ex) {
-            try {
-                rows = loginDirectly(role, account, password);
-            } catch (DataAccessException fallbackEx) {
-                model.addAttribute("error", "Không thể đăng nhập do lỗi SQL Server: " + support.dbMessage(fallbackEx));
-                return VIEW_LOGIN;
-            }
+            log.error("Login query failed", ex);
+            model.addAttribute("error", "Hệ thống đăng nhập đang gặp sự cố. Vui lòng thử lại sau.");
+            return VIEW_LOGIN;
         }
 
         if (rows.isEmpty() || !support.toBoolean(rows.get(0).get("SUCCESS"))) {
@@ -115,59 +115,6 @@ public class AuthController {
                 account,
                 password
         );
-    }
-
-    private List<Map<String, Object>> loginDirectly(String role, String account, String password) {
-        if ("SINHVIEN".equals(role)) {
-            if (!"123456".equals(password)) {
-                return List.of(Map.of(
-                        "SUCCESS", false,
-                        "MESSAGE", "Mật khẩu sinh viên không đúng."
-                ));
-            }
-
-            List<Map<String, Object>> students = jdbcTemplate.queryForList("""
-                    SELECT
-                        CAST(1 AS BIT) AS SUCCESS,
-                        N'Đăng nhập thành công.' AS MESSAGE,
-                        N'SINHVIEN' AS ROLE_NAME,
-                        RTRIM(SV.MASV) AS MASV,
-                        LTRIM(RTRIM(ISNULL(SV.HO, N'') + N' ' + ISNULL(SV.TEN, N''))) AS HOTEN,
-                        RTRIM(SV.MALOP) AS MALOP,
-                        L.TENLOP
-                    FROM dbo.SinhVien AS SV
-                    LEFT JOIN dbo.Lop AS L ON L.MALOP = SV.MALOP
-                    WHERE UPPER(RTRIM(SV.MASV)) = ?
-                    """, account);
-
-            return students.isEmpty()
-                    ? List.of(Map.of("SUCCESS", false, "MESSAGE", "Mã sinh viên không tồn tại."))
-                    : students;
-        }
-
-        if ("PGV".equals(role) || "GIANGVIEN".equals(role)) {
-            List<Map<String, Object>> teachers = jdbcTemplate.queryForList("""
-                    SELECT
-                        CAST(1 AS BIT) AS SUCCESS,
-                        N'Đăng nhập thành công.' AS MESSAGE,
-                        TK.LOGINNAME,
-                        TK.ROLE_NAME,
-                        RTRIM(TK.MAGV) AS MAGV,
-                        LTRIM(RTRIM(ISNULL(GV.HO, N'') + N' ' + ISNULL(GV.TEN, N''))) AS HOTEN
-                    FROM dbo.TaiKhoan AS TK
-                    LEFT JOIN dbo.GiaoVien AS GV ON GV.MAGV = TK.MAGV
-                    WHERE UPPER(RTRIM(TK.LOGINNAME)) = ?
-                      AND TK.MATKHAU = ?
-                      AND TK.ROLE_NAME = ?
-                      AND TK.IS_ACTIVE = 1
-                    """, account, password, role);
-
-            return teachers.isEmpty()
-                    ? List.of(Map.of("SUCCESS", false, "MESSAGE", "Login hoặc password không đúng với vai trò đã chọn."))
-                    : teachers;
-        }
-
-        return List.of(Map.of("SUCCESS", false, "MESSAGE", "Vai trò đăng nhập không hợp lệ."));
     }
 
     @GetMapping("/logout")
