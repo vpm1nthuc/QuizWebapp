@@ -107,11 +107,9 @@ public class ExamService {
     }
 
     public ExamSession loadAttemptForStudent(Long attemptId, String maSv) {
-        ExamSession session = loadAttempt(attemptId);
-        if (!normalizeCode(session.getMaSv()).equals(normalizeCode(maSv))) {
-            throw new IllegalArgumentException("Bài thi không thuộc sinh viên đang đăng nhập.");
-        }
-        return session;
+        // Check the owner first: loadAttempt submits the attempt when its time is up.
+        assertAttemptOwner(attemptId, maSv);
+        return loadAttempt(attemptId);
     }
 
     public void saveAnswer(Long attemptId, Integer questionId, String answer) {
@@ -132,32 +130,11 @@ public class ExamService {
     }
 
     @Transactional
-    public ExamSubmitResult submit(Long attemptId, Map<Integer, String> answers) {
-        if (attemptId == null) {
-            throw new IllegalArgumentException("Thiếu mã bài thi.");
-        }
-        if (!isAttemptExpired(attemptId)) {
-            for (Map.Entry<Integer, String> entry : answers.entrySet()) {
-                try {
-                    saveAnswer(attemptId, entry.getKey(), entry.getValue());
-                } catch (DataAccessException ex) {
-                    if (isAttemptExpired(attemptId)) {
-                        break;
-                    }
-                    throw ex;
-                }
-            }
-        }
-        return submitAttempt(attemptId, null);
-    }
-
-    @Transactional
     public ExamSubmitResult submitForStudent(Long attemptId, String maSv, Map<Integer, String> answers) {
         assertAttemptOwner(attemptId, maSv);
         return submit(attemptId, answers, maSv);
     }
 
-    @Transactional
     private ExamSubmitResult submit(Long attemptId, Map<Integer, String> answers, String appLogin) {
         if (attemptId == null) {
             throw new IllegalArgumentException("Thiếu mã bài thi.");
